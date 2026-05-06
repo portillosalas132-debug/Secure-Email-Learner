@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MAKIABELICO TOOLS API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: contacts
+    description: Email contact management
+  - name: invitations
+    description: Invitation sending and history
+  - name: tools
+    description: Network diagnostic tools
+  - name: subscription
+    description: Subscription management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,341 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /subscription:
+    get:
+      operationId: getSubscription
+      tags: [subscription]
+      summary: Get current user subscription status
+      responses:
+        "200":
+          description: Subscription info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+    post:
+      operationId: upgradeSubscription
+      tags: [subscription]
+      summary: Upgrade to premium subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpgradeSubscriptionBody"
+      responses:
+        "200":
+          description: Updated subscription
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+
+  /contacts:
+    get:
+      operationId: getContacts
+      tags: [contacts]
+      summary: Get all contacts for the current user
+      responses:
+        "200":
+          description: List of contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Contact"
+    post:
+      operationId: createContact
+      tags: [contacts]
+      summary: Add a new contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateContactBody"
+      responses:
+        "201":
+          description: Contact created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Contact"
+        "400":
+          description: Validation error or limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /contacts/{id}:
+    delete:
+      operationId: deleteContact
+      tags: [contacts]
+      summary: Remove a contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Contact deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /invitations:
+    get:
+      operationId: getInvitations
+      tags: [invitations]
+      summary: Get invitation history for the current user
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of sent invitations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invitation"
+    post:
+      operationId: sendInvitations
+      tags: [invitations]
+      summary: Send invitation emails
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendInvitationsBody"
+      responses:
+        "200":
+          description: Send result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendInvitationsResult"
+        "400":
+          description: Validation error or daily limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /invitations/stats:
+    get:
+      operationId: getInvitationStats
+      tags: [invitations]
+      summary: Get today sending stats and limits
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationStats"
+
+  /tools/dns:
+    post:
+      operationId: dnsLookup
+      tags: [tools]
+      summary: Perform a DNS lookup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsLookupBody"
+      responses:
+        "200":
+          description: DNS records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsLookupResult"
+
+  /tools/http-headers:
+    post:
+      operationId: httpHeaders
+      tags: [tools]
+      summary: Inspect HTTP response headers of a URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HttpHeadersBody"
+      responses:
+        "200":
+          description: HTTP headers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HttpHeadersResult"
+
+  /tools/ssl:
+    post:
+      operationId: sslCheck
+      tags: [tools]
+      summary: Check SSL certificate details for a domain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SslCheckBody"
+      responses:
+        "200":
+          description: SSL info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SslCheckResult"
+
+  /tools/whois:
+    post:
+      operationId: whoisLookup
+      tags: [tools]
+      summary: Perform a WHOIS lookup for a domain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhoisLookupBody"
+      responses:
+        "200":
+          description: WHOIS result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhoisLookupResult"
+
+  /tools/ping:
+    post:
+      operationId: pingHost
+      tags: [tools]
+      summary: Ping a host and measure response time
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PingBody"
+      responses:
+        "200":
+          description: Ping result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PingResult"
+
+  /tools/port-scan:
+    post:
+      operationId: portScan
+      tags: [tools]
+      summary: Scan common ports on a host (premium)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortScanBody"
+      responses:
+        "200":
+          description: Port scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortScanResult"
+        "403":
+          description: Premium required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tools/ip-geo:
+    post:
+      operationId: ipGeo
+      tags: [tools]
+      summary: Get geolocation info for an IP address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IpGeoBody"
+      responses:
+        "200":
+          description: Geolocation info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IpGeoResult"
+
+  /tools/traceroute:
+    post:
+      operationId: traceroute
+      tags: [tools]
+      summary: Trace network path to a host (premium)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TracerouteBody"
+      responses:
+        "200":
+          description: Traceroute result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TracerouteResult"
+        "403":
+          description: Premium required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tools/email-validate:
+    post:
+      operationId: emailValidate
+      tags: [tools]
+      summary: Validate email address and check MX records
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailValidateBody"
+      responses:
+        "200":
+          description: Email validation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailValidateResult"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +372,441 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    Subscription:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        plan:
+          type: string
+          enum: [free, premium]
+        maxContacts:
+          type: integer
+        dailyEmailLimit:
+          type: integer
+        toolsAccess:
+          type: string
+          enum: [basic, full]
+        expiresAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, plan, maxContacts, dailyEmailLimit, toolsAccess, createdAt]
+
+    UpgradeSubscriptionBody:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum: [premium]
+        durationMonths:
+          type: integer
+          minimum: 1
+          maximum: 12
+      required: [plan, durationMonths]
+
+    Contact:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        email:
+          type: string
+        name:
+          type: ["string", "null"]
+        provider:
+          type: string
+          enum: [gmail, hotmail, other]
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, email, provider, createdAt]
+
+    CreateContactBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: ["string", "null"]
+        provider:
+          type: string
+          enum: [gmail, hotmail, other]
+      required: [email, provider]
+
+    Invitation:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: string
+        recipientEmail:
+          type: string
+        subject:
+          type: string
+        status:
+          type: string
+          enum: [sent, failed]
+        sentAt:
+          type: string
+          format: date-time
+        errorMessage:
+          type: ["string", "null"]
+      required: [id, userId, recipientEmail, subject, status, sentAt]
+
+    SendInvitationsBody:
+      type: object
+      properties:
+        recipients:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        subject:
+          type: string
+        message:
+          type: string
+      required: [recipients, subject, message]
+
+    SendInvitationsResult:
+      type: object
+      properties:
+        sent:
+          type: integer
+        failed:
+          type: integer
+        remaining:
+          type: integer
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              email:
+                type: string
+              status:
+                type: string
+                enum: [sent, failed]
+              error:
+                type: ["string", "null"]
+            required: [email, status]
+      required: [sent, failed, remaining, details]
+
+    InvitationStats:
+      type: object
+      properties:
+        sentToday:
+          type: integer
+        dailyLimit:
+          type: integer
+        remaining:
+          type: integer
+        totalContacts:
+          type: integer
+        maxContacts:
+          type: integer
+        totalSentAllTime:
+          type: integer
+      required: [sentToday, dailyLimit, remaining, totalContacts, maxContacts, totalSentAllTime]
+
+    DnsLookupBody:
+      type: object
+      properties:
+        domain:
+          type: string
+        recordType:
+          type: string
+          enum: [A, AAAA, MX, TXT, CNAME, NS, SOA]
+          default: A
+      required: [domain]
+
+    DnsLookupResult:
+      type: object
+      properties:
+        domain:
+          type: string
+        recordType:
+          type: string
+        records:
+          type: array
+          items:
+            type: string
+        error:
+          type: ["string", "null"]
+      required: [domain, recordType, records]
+
+    HttpHeadersBody:
+      type: object
+      properties:
+        url:
+          type: string
+      required: [url]
+
+    HttpHeadersResult:
+      type: object
+      properties:
+        url:
+          type: string
+        statusCode:
+          type: integer
+        statusText:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        redirectChain:
+          type: array
+          items:
+            type: string
+        responseTime:
+          type: integer
+        error:
+          type: ["string", "null"]
+      required: [url, statusCode, statusText, headers, redirectChain, responseTime]
+
+    SslCheckBody:
+      type: object
+      properties:
+        domain:
+          type: string
+      required: [domain]
+
+    SslCheckResult:
+      type: object
+      properties:
+        domain:
+          type: string
+        valid:
+          type: boolean
+        issuer:
+          type: ["string", "null"]
+        subject:
+          type: ["string", "null"]
+        validFrom:
+          type: ["string", "null"]
+        validTo:
+          type: ["string", "null"]
+        daysUntilExpiry:
+          type: ["integer", "null"]
+        protocol:
+          type: ["string", "null"]
+        error:
+          type: ["string", "null"]
+      required: [domain, valid]
+
+    WhoisLookupBody:
+      type: object
+      properties:
+        domain:
+          type: string
+      required: [domain]
+
+    WhoisLookupResult:
+      type: object
+      properties:
+        domain:
+          type: string
+        registrar:
+          type: ["string", "null"]
+        registrationDate:
+          type: ["string", "null"]
+        expirationDate:
+          type: ["string", "null"]
+        nameServers:
+          type: array
+          items:
+            type: string
+        status:
+          type: array
+          items:
+            type: string
+        rawData:
+          type: ["string", "null"]
+        error:
+          type: ["string", "null"]
+      required: [domain, nameServers, status]
+
+    PingBody:
+      type: object
+      properties:
+        host:
+          type: string
+        count:
+          type: integer
+          default: 4
+          minimum: 1
+          maximum: 10
+      required: [host]
+
+    PingResult:
+      type: object
+      properties:
+        host:
+          type: string
+        alive:
+          type: boolean
+        avgRtt:
+          type: ["number", "null"]
+        minRtt:
+          type: ["number", "null"]
+        maxRtt:
+          type: ["number", "null"]
+        packetLoss:
+          type: ["number", "null"]
+        output:
+          type: string
+        error:
+          type: ["string", "null"]
+      required: [host, alive, output]
+
+    PortScanBody:
+      type: object
+      properties:
+        host:
+          type: string
+        ports:
+          type: array
+          items:
+            type: integer
+      required: [host]
+
+    PortScanResult:
+      type: object
+      properties:
+        host:
+          type: string
+        openPorts:
+          type: array
+          items:
+            type: object
+            properties:
+              port:
+                type: integer
+              service:
+                type: string
+              open:
+                type: boolean
+            required: [port, service, open]
+        scannedAt:
+          type: string
+          format: date-time
+        error:
+          type: ["string", "null"]
+      required: [host, openPorts, scannedAt]
+
+    IpGeoBody:
+      type: object
+      properties:
+        ip:
+          type: string
+      required: [ip]
+
+    IpGeoResult:
+      type: object
+      properties:
+        ip:
+          type: string
+        country:
+          type: ["string", "null"]
+        countryCode:
+          type: ["string", "null"]
+        region:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        lat:
+          type: ["number", "null"]
+        lon:
+          type: ["number", "null"]
+        isp:
+          type: ["string", "null"]
+        org:
+          type: ["string", "null"]
+        timezone:
+          type: ["string", "null"]
+        error:
+          type: ["string", "null"]
+      required: [ip]
+
+    TracerouteBody:
+      type: object
+      properties:
+        host:
+          type: string
+        maxHops:
+          type: integer
+          default: 15
+          minimum: 1
+          maximum: 30
+      required: [host]
+
+    TracerouteResult:
+      type: object
+      properties:
+        host:
+          type: string
+        hops:
+          type: array
+          items:
+            type: object
+            properties:
+              hop:
+                type: integer
+              host:
+                type: ["string", "null"]
+              ip:
+                type: ["string", "null"]
+              rtt:
+                type: ["number", "null"]
+            required: [hop]
+        completed:
+          type: boolean
+        error:
+          type: ["string", "null"]
+      required: [host, hops, completed]
+
+    EmailValidateBody:
+      type: object
+      properties:
+        email:
+          type: string
+      required: [email]
+
+    EmailValidateResult:
+      type: object
+      properties:
+        email:
+          type: string
+        valid:
+          type: boolean
+        format:
+          type: boolean
+        domain:
+          type: ["string", "null"]
+        mxRecords:
+          type: array
+          items:
+            type: string
+        disposable:
+          type: boolean
+        error:
+          type: ["string", "null"]
+      required: [email, valid, format, disposable, mxRecords]
